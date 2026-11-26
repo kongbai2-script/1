@@ -1,0 +1,60 @@
+local URL = ""
+
+local q = queue_on_teleport
+if not q then return end
+if _G.ohioHop then return end
+_G.ohioHop = true
+
+local TS = game:GetService("TeleportService")
+local LP = game:GetService("Players").LocalPlayer
+
+local function requeue()
+    if URL ~= "" then
+        q(("loadstring(game:HttpGet('%s'))()"):format(URL))
+    end
+end
+
+LP.OnTeleport:Connect(function(state)
+    if state == Enum.TeleportState.Started then requeue() end
+end)
+
+local function isFake(m)
+    for k, v in pairs(m:GetAttributes()) do
+        local s = (tostring(k) .. tostring(v)):lower()
+        if s:find("fake", 1, true) or s:find("trap", 1, true) or s:find("bomb", 1, true) or s:find("decoy", 1, true) then
+            return true
+        end
+    end
+    for _, d in ipairs(m:GetDescendants()) do
+        local n = d.Name:lower()
+        if n:find("bomb", 1, true) or n:find("tnt", 1, true) or n:find("c4", 1, true)
+            or n:find("fake", 1, true) or n:find("decoy", 1, true) or n:find("trap", 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function findPrinter()
+    local g = workspace:FindFirstChild("Game")
+    local e = g and g:FindFirstChild("Entities")
+    local f = e and e:FindFirstChild("ItemPickup")
+    if not f then return nil end
+    for _, m in ipairs(f:GetChildren()) do
+        if m:GetAttribute("itemName") == "Money Printer" and m.PrimaryPart and not isFake(m) then
+            return m
+        end
+    end
+    return nil
+end
+
+task.spawn(function()
+    task.wait(8)
+    for _ = 1, 200 do
+        if not LP.Parent then return end
+        if findPrinter() then return end
+        requeue()
+        pcall(function() TS:Teleport(game.PlaceId, LP) end)
+        task.wait(20)
+    end
+end)
