@@ -1,15 +1,14 @@
 local U="https://raw.githubusercontent.com/kongbai2-script/1/refs/heads/main/Money%20Printer"
-local q=queue_on_teleport;if not q or _G.h then return end;_G.h=true
+local q=queue_on_teleport or(syn and syn.queue_on_teleport)or(fluxus and fluxus.queue_on_teleport);if not q or _G.h then return end;_G.h=true
 local RS=game:GetService("ReplicatedStorage");local T=game:GetService("TeleportService");local P=game:GetService("Players").LocalPlayer
-local d=require(RS.devv);local Sg=d.load("Signal");local inv=d.load("v3item").inventory
-local S=function()q(([[loadstring(game:HttpGet("%s"))()]]):format(U))end
+local S=function()pcall(function()q(([[loadstring(game:HttpGet("%s"))()]]):format(U))end)end
 P.OnTeleport:Connect(function(s)if s==Enum.TeleportState.Started then S()end end)
 local function H()S();pcall(function()T:Teleport(game.PlaceId,P)end);task.wait(15)end
 local L="";pcall(function()if isfile and isfile("ohiojob.txt")then L=readfile("ohiojob.txt")end end)
 if L==game.JobId then H()return end;pcall(function()if writefile then writefile("ohiojob.txt",game.JobId)end end)
+local dv;for _=1,40 do dv=RS:FindFirstChild("devv");if dv then break end;task.wait(0.5)end;if not dv then return end
+local ok,Sg=pcall(function()return require(dv).load("Signal")end);local ok2,inv=pcall(function()return require(dv).load("v3item").inventory end);if not ok or not ok2 then return end
 local function F()local e=workspace:FindFirstChild("Game")and workspace.Game:FindFirstChild("Entities");local f=e and e:FindFirstChild("ItemPickup");if not f then return end;for _,v in ipairs(f:GetChildren())do if v:GetAttribute("itemName")=="Money Printer"and v.PrimaryPart then return v end end end
 local function G()local it=inv.getFromName("Fists");if it and it.guid then return it.guid end;for k,v in pairs(inv.items or{})do if type(v)=="table"and(v.name=="Fists"or v.type=="Fists")then return v.guid or k end end end
-local function C()local g=G();if g then pcall(function()Sg.FireServer("equip",g)end)end;task.wait(0.5)end
-local function R()local c=P.Character;if not c then c=P.CharacterAdded:Wait()end;return c:WaitForChild("HumanoidRootPart",10)end
-local function K(m)C();local h=R();if not h or not m.PrimaryPart then return end;for _=1,80 do if not m.Parent or not m.PrimaryPart then return end;local p=m.PrimaryPart;pcall(function()h.CFrame=CFrame.new(p.Position+Vector3.new(0,1.5,0));h.AssemblyLinearVelocity=Vector3.zero end);for _,x in ipairs(m:GetDescendants())do if x:IsA("BasePart")then pcall(function()firetouchinterest(h,x,0);firetouchinterest(h,x,1)end)elseif x:IsA("ClickDetector")then pcall(function()fireclickdetector(x)end)elseif x:IsA("ProximityPrompt")and x.Enabled then pcall(function()fireproximityprompt(x)end)end end;task.wait(0.05)end end
-task.spawn(function()local t=os.clock()+5;while os.clock()<t do local m=F();if m then K(m)return end;task.wait(0.2)end;H()end)
+local function K(m)local g=G();if g then pcall(function()Sg.FireServer("equip",g)end)end;task.wait(0.5);local c=P.Character or P.CharacterAdded:Wait();local h=c:WaitForChild("HumanoidRootPart",10);if not h or not m.PrimaryPart then return end;for _=1,80 do if not m.Parent or not m.PrimaryPart then return end;local p=m.PrimaryPart;pcall(function()h.CFrame=CFrame.new(p.Position+Vector3.new(0,1.5,0));h.AssemblyLinearVelocity=Vector3.zero end);for _,x in ipairs(m:GetDescendants())do if x:IsA("BasePart")then pcall(function()firetouchinterest(h,x,0);firetouchinterest(h,x,1)end)elseif x:IsA("ClickDetector")then pcall(function()fireclickdetector(x)end)elseif x:IsA("ProximityPrompt")and x.Enabled then pcall(function()fireproximityprompt(x)end)end end;task.wait(0.05)end end
+task.spawn(function()task.wait(3);local t=os.clock()+5;while os.clock()<t do local m=F();if m then K(m)return end;task.wait(0.2)end;H()end)
