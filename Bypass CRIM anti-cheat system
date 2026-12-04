@@ -1,0 +1,134 @@
+local G = getgenv()
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+
+local noop = function() end
+
+local state = { xiiix = {}, puts = {}, bools = {}, tables = {} }
+
+local function reportRemote()
+    local ev = RS:FindFirstChild("Events")
+    return ev and ev:FindFirstChild("0924023902330")
+end
+
+local function scanXiiix()
+    state.xiiix = {}
+    for _, v in pairs(getgc(true)) do
+        if type(v) == "table" and rawget(v, "DTXC1") and rawget(v, "Detected") then
+            state.xiiix[#state.xiiix + 1] = v
+        end
+    end
+end
+
+local function scanPuts()
+    state.puts, state.bools, state.tables = {}, {}, {}
+    local rep = reportRemote()
+    if not rep then
+        return
+    end
+    for _, f in pairs(getgc()) do
+        if type(f) == "function" then
+            local ok, ups = pcall(getupvalues, f)
+            if ok then
+                local match = false
+                local bs, ts = {}, {}
+                for i, v in ipairs(ups) do
+                    if v == rep then
+                        match = true
+                    end
+                    if type(v) == "boolean" then
+                        bs[#bs + 1] = i
+                    end
+                    if type(v) == "table" then
+                        ts[#ts + 1] = v
+                    end
+                end
+                if match then
+                    state.puts[#state.puts + 1] = f
+                    state.bools[#state.bools + 1] = bs
+                    state.tables[#state.tables + 1] = ts
+                end
+            end
+        end
+    end
+end
+
+local function scan()
+    pcall(scanXiiix)
+    pcall(scanPuts)
+end
+
+local function hookCreate()
+    if G.AC_CREATE_HOOKED then
+        return
+    end
+    local ok = pcall(function()
+        local real = clonefunction(Instance.new)
+        local cached = real("RemoteEvent")
+        local learned = G.AC_CREATE_SRC
+        hookfunction(Instance.new, newcclosure(function(cls, parent, ...)
+            if cls == "RemoteEvent" then
+                local okSrc, src = pcall(function() return debug.info(2, "s") end)
+                if okSrc and type(src) == "string" and #src > 0 then
+                    if not learned then
+                        learned = src
+                        G.AC_CREATE_SRC = src
+                    end
+                    if src == learned then
+                        return cached
+                    end
+                end
+            end
+            return real(cls, parent, ...)
+        end))
+    end)
+    if ok then
+        G.AC_CREATE_HOOKED = true
+    end
+end
+
+local function apply()
+    for _, t in ipairs(state.xiiix) do
+        pcall(rawset, t, "Detected", noop)
+        pcall(rawset, t, "DTXC1", noop)
+        pcall(rawset, t, "GP2", noop)
+    end
+    for i, f in ipairs(state.puts) do
+        for _, bi in ipairs(state.bools[i]) do
+            pcall(debug.setupvalue, f, bi, false)
+        end
+        for _, t in ipairs(state.tables[i]) do
+            pcall(setmetatable, t, {__index = function() return true end})
+        end
+    end
+end
+
+G.AC_KEEP = false
+G.AC_KEEP_LIGHT = false
+
+scan()
+apply()
+hookCreate()
+
+G.AC_FULL = true
+
+task.spawn(function()
+    local last = os.clock()
+    while G.AC_FULL do
+        task.wait(2)
+        pcall(apply)
+        if os.clock() - last > 300 then
+            last = os.clock()
+            pcall(scan)
+            pcall(apply)
+        end
+    end
+end)
+
+Players.LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(2)
+    pcall(scan)
+    pcall(apply)
+end)
+
+pcall(writefile, "p_full.txt", "ok " .. tostring(os.time()))
