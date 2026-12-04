@@ -58,35 +58,6 @@ local function scan()
     pcall(scanPuts)
 end
 
-local function hookCreate()
-    if G.AC_CREATE_HOOKED then
-        return
-    end
-    local ok = pcall(function()
-        local real = clonefunction(Instance.new)
-        local cached = real("RemoteEvent")
-        local learned = G.AC_CREATE_SRC
-        hookfunction(Instance.new, newcclosure(function(cls, parent, ...)
-            if cls == "RemoteEvent" then
-                local okSrc, src = pcall(function() return debug.info(2, "s") end)
-                if okSrc and type(src) == "string" and #src > 0 then
-                    if not learned then
-                        learned = src
-                        G.AC_CREATE_SRC = src
-                    end
-                    if src == learned then
-                        return cached
-                    end
-                end
-            end
-            return real(cls, parent, ...)
-        end))
-    end)
-    if ok then
-        G.AC_CREATE_HOOKED = true
-    end
-end
-
 local function apply()
     for _, t in ipairs(state.xiiix) do
         pcall(rawset, t, "Detected", noop)
@@ -98,7 +69,7 @@ local function apply()
             pcall(debug.setupvalue, f, bi, false)
         end
         for _, t in ipairs(state.tables[i]) do
-            pcall(setmetatable, t, {__index = function() return true end})
+            pcall(setmetatable, t, { __index = function() return true end })
         end
     end
 end
@@ -108,7 +79,6 @@ G.AC_KEEP_LIGHT = false
 
 scan()
 apply()
-hookCreate()
 
 G.AC_FULL = true
 
@@ -130,5 +100,3 @@ Players.LocalPlayer.CharacterAdded:Connect(function()
     pcall(scan)
     pcall(apply)
 end)
-
-pcall(writefile, "p_full.txt", "ok " .. tostring(os.time()))
